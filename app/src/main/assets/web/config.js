@@ -41,14 +41,31 @@ window.HUB_CONFIG = {
    * Die Reihe zeigt die neuesten Videos dieser Kanäle.
    */
   youtubeChannels: [
-    'UC34ZUMA3kx-51dREoXLGDZQ', // Danny Gevirtz
-    'UCxRxNlQIDkJ8KOZmNhLQXWg', // Homealex
+    'UCnXFGVa7VEoiM2Adftm_Hug', // Manhunt
+    'UCgtSvNC_EEUzM1Z3QPtMeCA', // Nico
+    'UCnDquwyoD2AJwGXym_vezHg', // Fabio Schäfer
+    'UCHzJ7s9HeHWrkTh8zeCnw0g', // DLTLLY battlerap culture
+    'UCK4v1FAAf8hDAjFnXnvxN7w', // Future of Battlerap
+    'UCIt0MRgpw0o1C3SAu_qg8ug', // Roofless Cat
+    'UCM1jNA8DM90LE4ywxBe8RmA', // Spiel und Zeug
+    'UCxkM67T_Iele-mRVUiBkRqg', // Jet Lag: The Game
     'UCiU--5PKQOMdfMTG7dTKc7g', // simon42
-    'UCkwdS6Kc2yibIyjM04A0bFQ', // smart home & more
-    'UCx-ljiKQcLSd8_4AFi_yaIw', // TJ FREE
-    'UC_7BrO9vVWtit2is3-YFiFg', // JXG Education (Julia & Gil)
-    'UCw9zJ3qnebPPGsutiEAvu5Q', // Full Time Filmmaker
-    'UCeO18n9AxKQS0BQfL6AamQw'  // Epic Light Media
+    'UCgznFN-MxZn3csINqhf5tlw', // HOBSCOTCH
+    'UCt3pGaMM9F40McD-SnAym0g', // Liebscher & Bracht
+    'UC4Aa1W8WyT5tfu8W53P8tjg', // Anke is Awesome
+    'UCFf0U_H-veo_qE_4UJ09SLw', // einfachphil
+    'UC5PjH8IOMexcB7d8S3IiJPw', // Timbertime DIY
+    'UCQtsd17U8NOM1VRI8oxdwiQ', // CHECKER WELT
+    'UCQFcejQsRP4U5iCkotJozsA', // Verband Wohneigentum NRW
+    'UCrVLgIniVg6jW38uVqDRIiQ', // Everything Smart Home
+    'UC5GRnOZTvP7cvmCVQQnjiBQ', // Marvins Zweitkanal
+    'UC2nduv9CPRtix1Vr059w_Fg', // HORNBACH
+    'UCSGqLvjSwZmb84DCsiZ4rrw', // Yoga Studio Fox
+    'UCjtvPAkH4VGuiYjqJ0hAyhA', // NFL Game Pass
+    'UCNOa1BrVMqRnHZrw-5HRHJg', // Hausbau Helden
+    'UCUZjMbVjSEh2s04uFKXZCtQ', // Fertighausexperte
+    'UCekWoCJRRqyJUsziFP5571w', // Sweet Paper (Origami)
+    'UC_NBsrjhF2Ix7_Uc7LOcoBA'  // Neue Wege
   ],
 
   /*
