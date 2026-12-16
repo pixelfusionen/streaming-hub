@@ -186,7 +186,7 @@ window.HubData = (function () {
         return m[1];
       });
   }
-  function parseFeed(xml) {
+  function parseFeed(xml, perChannel) {
     var doc = new DOMParser().parseFromString(xml, 'text/xml');
     var NS = 'http://www.youtube.com/xml/schemas/2015';
     var channel = (doc.getElementsByTagName('title')[0] || {}).textContent || '';
@@ -212,22 +212,34 @@ window.HubData = (function () {
         providers: ['youtube']
       });
     }
-    return out.slice(0, 4); // max. 4 neueste pro Kanal
+    return out.slice(0, perChannel || 4); // neueste pro Kanal
   }
-  function buildYouTube() {
-    var chans = C.youtubeChannels || [];
-    if (!chans.length) return Promise.resolve([]);
+  function buildYouTubeRow(chans, perChannel) {
+    if (!chans || !chans.length) return Promise.resolve([]);
     return pool(chans.map(function (ch) {
       return function () {
         return resolveChannel(ch).then(function (id) {
           return http('https://www.youtube.com/feeds/videos.xml?channel_id=' + id);
-        }).then(parseFeed);
+        }).then(function (xml) { return parseFeed(xml, perChannel); });
       };
     }), 4).then(function (lists) {
-      var all = [];
-      lists.forEach(function (l) { if (l) all = all.concat(l); });
+      var all = [], ok = 0;
+      lists.forEach(function (l) { if (l) { ok++; all = all.concat(l); } });
+      if (!ok) throw new Error('YouTube nicht erreichbar');
       all.sort(function (a, b) { return a.published < b.published ? 1 : -1; });
       return all.slice(0, C.perRow);
+    });
+  }
+  // Alle YouTube-Reihen: {kategorieId: [videos]}; Fehler => alte Daten behalten
+  function buildYouTube(old) {
+    var cats = C.categories.filter(function (c) { return c.kind === 'youtube'; });
+    return Promise.all(cats.map(function (c) {
+      return buildYouTubeRow(c.channels || C.youtubeChannels, c.perChannel)
+        .catch(function () { return (old && old[c.id]) || []; });
+    })).then(function (rows) {
+      var out = {};
+      cats.forEach(function (c, i) { out[c.id] = rows[i]; });
+      return out;
     });
   }
 
@@ -248,13 +260,10 @@ window.HubData = (function () {
 
   function load(onProgress) {
     if (!KEY) return Promise.reject(new Error('no_key'));
-    return Promise.all([
-      buildTmdb(onProgress),
-      buildYouTube().catch(function () { return null; })
-    ]).then(function (r) {
-      var old = lsGet(CACHE_KEY);
-      var data = { stamp: configStamp(), generated: Date.now(), cats: r[0],
-        yt: r[1] !== null ? r[1] : ((old && old.yt) || []) };
+    var old = lsGet(CACHE_KEY);
+    var oldYt = old && old.yt && !Array.isArray(old.yt) ? old.yt : null;
+    return Promise.all([buildTmdb(onProgress), buildYouTube(oldYt)]).then(function (r) {
+      var data = { stamp: configStamp(), generated: Date.now(), cats: r[0], yt: r[1] };
       lsSet(CACHE_KEY, data);
       return data;
     });

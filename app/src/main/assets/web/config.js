@@ -91,7 +91,28 @@ window.HUB_CONFIG = {
         { ref: 'joyn',   label: 'Live',        sub: 'Joyn' },
         { ref: 'prime',  label: 'Sport',       sub: 'Prime Video' }
       ] },
-    { id: 'youtube',  title: 'YouTube',                     kind: 'youtube' },
+    { id: 'youtube',  title: 'YouTube – Meine Abos',        kind: 'youtube' },
+    // Kanäle, die YouTube auf der Startseite empfohlen hat (Stand 16.12.2026)
+    { id: 'yt-neu',   title: 'YouTube – Entdecken',         kind: 'youtube', perChannel: 2, channels: [
+        'UCR6rlhEgsQPa9laWNaBWubw', // HuntYourLimit
+        'UCX6OQ3DkcsbYNE6H8uQQuVA', // MrBeast
+        'UC_ECGcj05Pd3W5j6IMw5A9Q', // Richie & Tobi
+        'UCPicjtG0UwZ7n5HrpqRw-Vw', // Jonas Keil
+        'UCzVWz3erIZbLmqjfeQPiWOA', // Etienne Paff
+        'UCT3-jVASfcjZvzCbUglMObA', // 7 vs. Wild
+        'UCeqKIgPQfNInOswGRWt48kQ', // ZDFheute
+        'UCq8jp0E99ELBvmBxjJ-JLgA', // WhatCulture Wrestling
+        'UCvgSyOl0NdnpBEYF7fX7Y_A', // Alex Kly (Smart Home)
+        'UCe1I8Re9gRmjr44gd9ttZYA', // Basti Trimborn
+        'UC15NTC3O1-vYUwrIiVlqR5w', // Joey Kelly
+        'UCGRb1WmL-v6AxZRLbcdXD_Q', // Fritz Meinecke Live
+        'UC-4QhsHA-Mut2aTiPF0rW9A', // Helvetic Race
+        'UCmoa-beOd9dBmZIiLVXB8Bw', // Joko & Klaas
+        'UC-muQylmRx61Mt6U1oDSEVA', // Finanztip
+        'UCbw_vZpJ2MerdKWzP5sO08w', // DMAX Adrenalin
+        'UCuTaETsuCOkJ0H_GAztWt0Q', // Global Cycling Network
+        'UC6Nh0xrtXJfNGucGtVrqjHw'  // Das schaffst du nie!
+      ] },
     { id: 'reality',  title: 'Reality-Formate',             type: 'tv',    params: { with_genres: '10764' } },
     { id: 'action',   title: 'Action – Filme',              type: 'movie', params: { with_genres: '28' } },
     { id: 'comedy-m', title: 'Comedy – Filme',              type: 'movie', params: { with_genres: '35' } },

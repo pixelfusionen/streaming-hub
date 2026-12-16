@@ -102,9 +102,10 @@
         addRow('cat', cat.title, items[0].kind === 'hint' ? '' : items.length + ' Titel', items);
       } else if (kind === 'youtube') {
         if (state.filter !== 'all') return;
-        items = state.data.yt || [];
+        var ytAll = state.data.yt || {};
+        items = (Array.isArray(ytAll) ? ytAll : ytAll[cat.id]) || [];
         if (!items.length) {
-          items = [{ kind: 'hint', title: 'Kanäle fehlen', text: (C.youtubeChannels || []).length
+          items = [{ kind: 'hint', title: 'Noch keine Videos', text: (cat.channels || C.youtubeChannels || []).length
             ? 'Die YouTube-Kanäle konnten gerade nicht geladen werden.'
             : 'Trag in config.js unter youtubeChannels deine Lieblingskanäle ein (z. B. @kanalname).' }];
         }

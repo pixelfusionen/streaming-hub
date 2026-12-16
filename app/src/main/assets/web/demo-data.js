@@ -27,5 +27,5 @@ window.DEMO_DATA = (function () {
         poster: null, backdrop: null, providers: r[2].split('|') };
     });
   });
-  return { demo: true, generated: Date.now(), cats: cats, yt: [] };
+  return { demo: true, generated: Date.now(), cats: cats, yt: {} };
 })();
