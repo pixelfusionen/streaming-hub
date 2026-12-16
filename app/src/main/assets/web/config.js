@@ -40,7 +40,16 @@ window.HUB_CONFIG = {
    * YouTube: Kanäle als @Handle (z. B. '@MrBeast') oder Kanal-ID (UC…).
    * Die Reihe zeigt die neuesten Videos dieser Kanäle.
    */
-  youtubeChannels: [],
+  youtubeChannels: [
+    'UC34ZUMA3kx-51dREoXLGDZQ', // Danny Gevirtz
+    'UCxRxNlQIDkJ8KOZmNhLQXWg', // Homealex
+    'UCiU--5PKQOMdfMTG7dTKc7g', // simon42
+    'UCkwdS6Kc2yibIyjM04A0bFQ', // smart home & more
+    'UCx-ljiKQcLSd8_4AFi_yaIw', // TJ FREE
+    'UC_7BrO9vVWtit2is3-YFiFg', // JXG Education (Julia & Gil)
+    'UCw9zJ3qnebPPGsutiEAvu5Q', // Full Time Filmmaker
+    'UCeO18n9AxKQS0BQfL6AamQw'  // Epic Light Media
+  ],
 
   /*
    * Kategorien in dieser Reihenfolge.
