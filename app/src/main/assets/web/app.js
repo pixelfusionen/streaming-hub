@@ -185,7 +185,8 @@
     var c = el('div', 'card');
     if (it.poster) c.appendChild(img(it.poster, it.title)); else c.appendChild(ph(it.title));
     if (it.type === 'tv') c.appendChild(el('span', 'type', 'SERIE'));
-    if (it.trend) c.appendChild(el('span', 'trend', 'TREND'));
+    if (it.rank) c.appendChild(el('span', 'rank', String(it.rank)));
+    else if (it.trend) c.appendChild(el('span', 'trend', 'TREND'));
     var badges = el('div', 'badges');
     (it.providers || []).forEach(function (pid) {
       var p = D.providerById(pid);
@@ -340,7 +341,8 @@
 
   function metaHtml(it) {
     var p = [];
-    if (it.trend) p.push('<span class="hot">Trend der Woche</span>');
+    if (it.rank) p.push('<span class="hot">Platz ' + it.rank + ' in Deutschland (Netflix)</span>');
+    else if (it.trend) p.push('<span class="hot">Trend der Woche</span>');
     if (it.year) p.push('<span>' + it.year + '</span>');
     p.push('<span>' + (it.type === 'tv' ? 'Serie' : 'Film') + '</span>');
     if (it.rating) p.push('<span><span class="star">★</span> ' + it.rating.toFixed(1).replace('.', ',') + '</span>');
@@ -362,7 +364,10 @@
       var b = el('div', 'btn');
       b.innerHTML = '<span class="play">▶</span> ' + esc(p.name);
       b.style.background = p.color;
-      b.addEventListener('click', function () { launchRef(p.id, p.name, it); });
+      b.addEventListener('click', function () {
+        if (p.id === 'netflix' && it.nfId) openInApp('netflix', 'Netflix', 'https://www.netflix.com/title/' + it.nfId, it);
+        else launchRef(p.id, p.name, it);
+      });
       box.appendChild(b); nodes.push(b);
     });
     var save = el('div', 'btn ghost');
@@ -408,6 +413,13 @@
     if (!pkg) { toast(name + ' ist auf diesem Fire TV nicht installiert.'); return; }
     if (item) toast(name + ' öffnet – dort nach „' + item.title + '“ suchen');
     if (!HubNative.launch(pkg)) toast(name + ' konnte nicht gestartet werden.');
+  }
+
+  function openInApp(ref, name, url, item) {
+    if (!D.hasNative()) { toast('Hier würde jetzt „' + item.title + '“ direkt in ' + name + ' starten.'); return; }
+    var pkg = pkgFor(ref);
+    if (!pkg) { toast(name + ' ist auf diesem Fire TV nicht installiert.'); return; }
+    if (!HubNative.openUrl(pkg, url)) launchRef(ref, name, item);
   }
 
   function playYouTube(it) {

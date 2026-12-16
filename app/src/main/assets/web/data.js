@@ -153,6 +153,45 @@ window.HubData = (function () {
     return String(spec).split('|').some(function (g) { return genres.indexOf(parseInt(g, 10)) !== -1; });
   }
 
+  // ------------------------------------------------------------ Netflix Top 10 Deutschland (offizielle Wochencharts)
+  function parseNetflixTop10(html, type) {
+    var re = /"category":"([A-Z_]+)","weeklyRank":(\d+),[^}]*?"videoId":(\d+)\}/g, m, out = [], seen = {};
+    while ((m = re.exec(html))) {
+      var rank = parseInt(m[2], 10), vid = m[3];
+      var tail = html.slice(m.index, m.index + 5000);
+      var titles = [], tm, tre = /"title":"((?:[^"\\]|\\.){1,120})"/g;
+      while ((tm = tre.exec(tail)) && titles.length < 3) titles.push(tm[1].replace(/\\(.)/g, '$1'));
+      if (!titles.length) continue;
+      var title = titles[0];
+      if (type === 'tv') title = title.replace(/: (Season|Staffel|Limited Series|Teil|Part|Volume|Vol\.).*$/i, '');
+      var key = title.toLowerCase();
+      if (seen[key]) continue;           // Staffeln derselben Serie nur einmal
+      seen[key] = 1;
+      out.push({ rank: rank, title: title, nfId: vid });
+    }
+    out.sort(function (a, b) { return a.rank - b.rank; });
+    return out.slice(0, 10);
+  }
+  function buildNetflixTop10(type) {
+    var url = 'https://www.netflix.com/tudum/top10/' + (C.netflixTop10Country || 'germany') + (type === 'tv' ? '/tv' : '');
+    return http(url, { 'Accept-Language': 'de-DE,de;q=0.9' }).then(function (html) {
+      var list = parseNetflixTop10(html, type);
+      return Promise.all(list.map(function (e) {
+        return tmdb('/search/' + type, { query: e.title }).then(function (r) {
+          var hit = (r.results || []).filter(function (x) { return x.poster_path; })[0];
+          if (!hit) return null;
+          var it = normalize(hit, type);
+          it.providers = ['netflix'];
+          it.rank = e.rank;
+          it.nfId = e.nfId;
+          it.chart = 'Netflix Top 10 Deutschland';
+          return it;
+        }).catch(function () { return null; });
+      }));
+    }).then(function (items) { return items.filter(Boolean); })
+      .catch(function () { return []; });
+  }
+
   // ------------------------------------------------------------ TMDB-Kategorien
   function buildTmdb(onProgress, trends) {
     var reqs = [];
@@ -205,8 +244,22 @@ window.HubData = (function () {
             return !provFilter || it.providers.some(function (p) { return provFilter.indexOf(p) !== -1; });
           };
           if (kind === 'trending') {
-            var tl = [];
-            types.forEach(function (t) { tl = tl.concat((trends[t] || []).filter(okProv)); });
+            var tl = [], seenT = {};
+            types.forEach(function (t) {
+              (trends['nf_' + t] || []).filter(okProv).forEach(function (it) { if (!seenT[it.key]) { seenT[it.key] = 1; tl.push(it); } });
+            });
+            types.forEach(function (t) {
+              (trends[t] || []).filter(okProv).forEach(function (it) {
+                var have = null;
+                for (var q = 0; q < tl.length; q++) if (tl[q].key === it.key) have = tl[q];
+                if (have) {            // steht schon in den Deutschland-Charts: Anbieter ergänzen
+                  it.providers.forEach(function (p) { if (have.providers.indexOf(p) === -1) have.providers.push(p); });
+                  have.providers.sort(function (a, b) { return provIndex(a) - provIndex(b); });
+                  return;
+                }
+                if (!seenT[it.key]) { seenT[it.key] = 1; tl.push(it); }
+              });
+            });
             cats[cat.id] = tl.slice(0, C.perRow);
             return;
           }
@@ -336,9 +389,9 @@ window.HubData = (function () {
     if (!KEY) return Promise.reject(new Error('no_key'));
     var old = lsGet(CACHE_KEY);
     var oldYt = old && old.yt && !Array.isArray(old.yt) ? old.yt : null;
-    var trendsP = Promise.all([buildTrending('movie'), buildTrending('tv')])
-      .then(function (r) { return { movie: r[0], tv: r[1] }; })
-      .catch(function () { return { movie: [], tv: [] }; });
+    var trendsP = Promise.all([buildTrending('movie'), buildTrending('tv'), buildNetflixTop10('movie'), buildNetflixTop10('tv')])
+      .then(function (r) { return { movie: r[0], tv: r[1], nf_movie: r[2], nf_tv: r[3] }; })
+      .catch(function () { return { movie: [], tv: [], nf_movie: [], nf_tv: [] }; });
     return Promise.all([
       trendsP.then(function (tr) { return buildTmdb(onProgress, tr); }),
       buildYouTube(oldYt)

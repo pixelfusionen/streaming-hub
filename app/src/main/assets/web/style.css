@@ -137,3 +137,6 @@ body { font-family: "Roboto", "Segoe UI", system-ui, -apple-system, sans-serif; 
 .card .trend { position: absolute; left: .35rem; top: .35rem; font-size: .55rem; font-weight: 800; padding: .12rem .35rem;
   border-radius: .25rem; background: var(--accent); color: #111; letter-spacing: .05em; }
 .meta .hot { color: var(--accent); font-weight: 700; }
+
+.card .rank { position: absolute; left: .3rem; top: .1rem; font-size: 2.6rem; font-weight: 900; line-height: 1;
+  color: #fff; -webkit-text-stroke: .12rem #111; text-shadow: 0 .2rem .8rem rgba(0,0,0,.7); }

@@ -7,6 +7,7 @@ window.HUB_CONFIG = {
   language: 'de-DE',
   cacheHours: 6,      // so oft werden die Listen neu geladen
   perRow: 30,         // Titel pro Reihe
+  netflixTop10Country: 'germany',
 
   /*
    * Deine Dienste. tmdb = Anbieter-IDs bei TMDB (nur Abo-/Gratis-Inhalte, keine Amazon Channels,
@@ -76,9 +77,13 @@ window.HUB_CONFIG = {
    * params: TMDB-Filter; tvParams: abweichend für Serien; queries: mehrere Abfragen zusammenführen
    */
   categories: [
-    // Trends: was diese Woche weltweit am meisten geschaut/gesucht wird – nur, was bei deinen Diensten läuft
+    // Gerade beliebt: zuerst die offiziellen Netflix-Top-10 für Deutschland (Platz 1–10),
+    // danach die weltweiten Trends der Woche bei deinen anderen Diensten
     { id: 'trend-m',  title: 'Gerade beliebt – Filme',      kind: 'trending', type: 'movie' },
     { id: 'trend-s',  title: 'Gerade beliebt – Serien',     kind: 'trending', type: 'tv' },
+    // Deutsche Produktionen der letzten Jahre, nach Beliebtheit
+    { id: 'de',       title: 'Aus Deutschland',             type: 'mixed', boostTrends: false,
+      params: { with_origin_country: 'DE', 'primary_release_date.gte': '-1095days' } },
     { id: 'krimi-m',  title: 'Krimis & Thriller – Filme',   type: 'movie', params: { with_genres: '80|53' } },
     { id: 'krimi-s',  title: 'Krimis & Thriller – Serien',  type: 'tv',    params: { with_genres: '80|9648' } },
     { id: 'kids-m',   title: 'Kinder & Familie – Filme',    type: 'movie', params: { with_genres: '10751', certification_country: 'DE', 'certification.lte': '12' } },
