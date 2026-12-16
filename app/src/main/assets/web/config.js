@@ -1,0 +1,79 @@
+/*
+ * Streaming-Hub – Einstellungen
+ * Dienste, App-Kacheln und Kategorien. Nach Änderungen neu bauen (GitHub macht das automatisch).
+ */
+window.HUB_CONFIG = {
+  region: 'DE',
+  language: 'de-DE',
+  cacheHours: 6,      // so oft werden die Listen neu geladen
+  perRow: 30,         // Titel pro Reihe
+
+  /*
+   * Deine Dienste. tmdb = Anbieter-IDs bei TMDB (nur Abo-/Gratis-Inhalte, keine Amazon Channels,
+   * kein ARD Plus, kein Joyn Plus, kein Magenta TV+).
+   * app = so wird die App auf dem Fire TV erkannt (Name), pkg = Ersatz-Paketname.
+   */
+  providers: [
+    { id: 'netflix', name: 'Netflix',     tmdb: [8, 1796, 175],   app: [/^netflix$/i, /netflix/i],                pkg: 'com.netflix.ninja',     color: '#e50914' },
+    { id: 'prime',   name: 'Prime Video', tmdb: [9, 2100, 613],   app: [/^prime video/i, /amazon prime/i],        pkg: 'com.amazon.firebat',    color: '#1a98ff' },
+    { id: 'disney',  name: 'Disney+',     tmdb: [337],            app: [/^disney/i],                              pkg: 'com.disney.disneyplus', color: '#1f4fd8' },
+    { id: 'magenta', name: 'MagentaTV',   tmdb: [178],            app: [/^magenta ?tv/i, /magenta/i],             pkg: '',                      color: '#e20074' },
+    { id: 'rtl',     name: 'RTL+',        tmdb: [2750],           app: [/^rtl ?\+/i, /^rtl ?plus/i, /^rtl/i],     pkg: '',                      color: '#e8173f' },
+    { id: 'joyn',    name: 'Joyn',        tmdb: [304],            app: [/^joyn/i],                                pkg: '',                      color: '#7c3aed' },
+    { id: 'ard',     name: 'ARD',         tmdb: [219, 2081, 2103], app: [/^ard ?mediathek/i, /^ard$/i],           pkg: '',                      color: '#0b3e8c' },
+    { id: 'zdf',     name: 'ZDF',         tmdb: [537, 2211],      app: [/^zdf ?mediathek/i, /^zdf$/i, /^zdf(?!tivi)/i], pkg: '',                color: '#fa7d19' },
+    { id: 'arte',    name: 'Arte',        tmdb: [234],            app: [/^arte/i],                                pkg: '',                      color: '#e0592a' }
+  ],
+
+  // Zusätzliche App-Kacheln ohne Filmdaten
+  extraApps: [
+    { id: 'livetv',    name: 'Live-TV',    sub: 'MagentaTV', app: [/^magenta ?tv/i, /magenta/i], pkg: '',                          color: '#e20074' },
+    { id: 'youtube',   name: 'YouTube',    app: [/^youtube$/i],                                  pkg: 'com.amazon.firetv.youtube', color: '#ff0033' },
+    { id: 'spotify',   name: 'Spotify',    app: [/^spotify/i],                                   pkg: 'com.spotify.tv.android',    color: '#1db954' },
+    { id: 'ardsounds', name: 'ARD Sounds', app: [/^ard ?sounds/i, /^ard ?audiothek/i],           pkg: '',                          color: '#00a0d2' }
+  ],
+
+  // Reihe ganz oben: diese Apps in dieser Reihenfolge
+  appsRow: ['livetv', 'netflix', 'prime', 'disney', 'magenta', 'rtl', 'joyn', 'ard', 'zdf', 'arte', 'youtube', 'spotify', 'ardsounds'],
+
+  /*
+   * YouTube: Kanäle als @Handle (z. B. '@MrBeast') oder Kanal-ID (UC…).
+   * Die Reihe zeigt die neuesten Videos dieser Kanäle.
+   */
+  youtubeChannels: [],
+
+  /*
+   * Kategorien in dieser Reihenfolge.
+   * kind: tmdb (Standard), watchlist (Meine Liste), youtube, apps (Kacheln)
+   * type: movie | tv | mixed     sort: popularity.desc | vote_average.desc
+   * params: TMDB-Filter; tvParams: abweichend für Serien; queries: mehrere Abfragen zusammenführen
+   */
+  categories: [
+    { id: 'pop-m',    title: 'Gerade beliebt – Filme',      type: 'movie' },
+    { id: 'pop-s',    title: 'Gerade beliebt – Serien',     type: 'tv' },
+    { id: 'krimi-m',  title: 'Krimis & Thriller – Filme',   type: 'movie', params: { with_genres: '80|53' } },
+    { id: 'krimi-s',  title: 'Krimis & Thriller – Serien',  type: 'tv',    params: { with_genres: '80|9648' } },
+    { id: 'kids-m',   title: 'Kinder & Familie – Filme',    type: 'movie', params: { with_genres: '10751', certification_country: 'DE', 'certification.lte': '12' } },
+    { id: 'kids-s',   title: 'Kinder & Familie – Serien',   type: 'tv',    params: { with_genres: '10762|10751' } },
+    { id: 'doku',     title: 'Dokumentationen',             type: 'mixed', params: { with_genres: '99' } },
+    { id: 'sport',    title: 'Live-TV & Sport',             kind: 'apps',
+      apps: [
+        { ref: 'livetv', label: 'Live-TV',     sub: 'MagentaTV' },
+        { ref: 'ard',    label: 'Sportschau',  sub: 'ARD Mediathek' },
+        { ref: 'zdf',    label: 'Sport',       sub: 'ZDFmediathek' },
+        { ref: 'rtl',    label: 'Sport',       sub: 'RTL+' },
+        { ref: 'joyn',   label: 'Live',        sub: 'Joyn' },
+        { ref: 'prime',  label: 'Sport',       sub: 'Prime Video' }
+      ] },
+    { id: 'youtube',  title: 'YouTube',                     kind: 'youtube' },
+    { id: 'reality',  title: 'Reality-Formate',             type: 'tv',    params: { with_genres: '10764' } },
+    { id: 'action',   title: 'Action – Filme',              type: 'movie', params: { with_genres: '28' } },
+    { id: 'comedy-m', title: 'Comedy – Filme',              type: 'movie', params: { with_genres: '35' } },
+    { id: 'comedy-s', title: 'Comedy – Serien',             type: 'tv',    params: { with_genres: '35' } },
+    { id: 'konzerte', title: 'Konzerte',                    type: 'movie',
+      queries: [ { with_keywords: '156205|318730|304615' }, { with_genres: '10402,99' } ] },
+    { id: 'liste',    title: 'Meine Liste',                 kind: 'watchlist' },
+    { id: 'best-m',   title: 'Beste Filme aller Zeiten',    type: 'movie', sort: 'vote_average.desc', params: { 'vote_count.gte': '3000' } },
+    { id: 'best-s',   title: 'Beste Serien aller Zeiten',   type: 'tv',    sort: 'vote_average.desc', params: { 'vote_count.gte': '1500' } }
+  ]
+};

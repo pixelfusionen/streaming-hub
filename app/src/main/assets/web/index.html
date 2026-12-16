@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Streaming-Hub</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="hero" class="hero">
+    <div class="hero-bg"><div class="hero-img a"></div><div class="hero-img b"></div></div>
+    <div class="hero-shade"></div>
+    <header class="topbar">
+      <div class="brand">Streaming<span>Hub</span></div>
+      <nav id="filters" class="filters"></nav>
+      <div id="clock" class="clock"></div>
+    </header>
+    <section class="hero-info">
+      <div id="hero-kicker" class="kicker"></div>
+      <h1 id="hero-title"></h1>
+      <div id="hero-meta" class="meta"></div>
+      <p id="hero-overview" class="overview"></p>
+      <div id="hero-providers" class="pills"></div>
+    </section>
+  </div>
+
+  <main id="rows" class="rows"><div id="rows-inner" class="rows-inner"></div></main>
+
+  <div id="detail" class="detail" hidden>
+    <div class="detail-bg"></div>
+    <div class="detail-shade"></div>
+    <div class="detail-body">
+      <div id="d-kicker" class="kicker"></div>
+      <h2 id="d-title"></h2>
+      <div id="d-meta" class="meta"></div>
+      <p id="d-overview" class="overview long"></p>
+      <div class="d-label">Ansehen bei</div>
+      <div id="d-actions" class="actions"></div>
+      <div class="d-hint">Zurück-Taste schließt</div>
+    </div>
+  </div>
+
+  <div id="updated" class="updated"></div>
+  <div class="attribution">Daten: TMDB · Verfügbarkeit: JustWatch</div>
+  <div id="loader" class="loader" hidden></div>
+  <div id="banner" class="banner" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="key.js"></script>
+  <script src="config.js"></script>
+  <script src="demo-data.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

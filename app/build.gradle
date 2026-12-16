@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+def buildNumber = (System.getenv('BUILD_NUMBER') ?: '1') as int
+
+android {
+    namespace 'de.kurth.streaminghub'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'de.kurth.streaminghub'
+        minSdk 22
+        targetSdk 34
+        versionCode buildNumber
+        versionName "1.0.${buildNumber}"
+    }
+
+    signingConfigs {
+        release {
+            // Fester Schlüssel, damit Updates sich über die alte Version installieren lassen
+            storeFile file('../signing/streaminghub.keystore')
+            storePassword 'streaminghub'
+            keyAlias 'streaminghub'
+            keyPassword 'streaminghub'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
