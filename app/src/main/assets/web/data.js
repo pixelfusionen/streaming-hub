@@ -99,12 +99,62 @@ window.HubData = (function () {
       popularity: r.popularity || 0,
       poster: r.poster_path ? IMG + 'w342' + r.poster_path : null,
       backdrop: r.backdrop_path ? IMG + 'w1280' + r.backdrop_path : null,
+      genres: r.genre_ids || [],
       providers: []
     };
   }
 
+  // ------------------------------------------------------------ Trends der Woche (nur auf deinen Diensten)
+  var TREND_PAGES = 4;
+  function ownProviderMap() {
+    var m = {};
+    C.providers.forEach(function (p) { (p.tmdb || []).forEach(function (id) { m[id] = p.id; }); });
+    return m;
+  }
+  function buildTrending(type) {
+    var own = ownProviderMap(), pages = [];
+    for (var i = 1; i <= TREND_PAGES; i++) pages.push(i);
+    return Promise.all(pages.map(function (pg) {
+      return tmdb('/trending/' + type + '/week', { page: pg }).catch(function () { return { results: [] }; });
+    })).then(function (res) {
+      var raw = [];
+      res.forEach(function (r) { raw = raw.concat(r.results || []); });
+      raw = raw.filter(function (r) { return r.poster_path; });
+      return pool(raw.map(function (r) {
+        return function () { return tmdb('/' + type + '/' + r.id + '/watch/providers', {}); };
+      }), 8).then(function (wps) {
+        var out = [];
+        raw.forEach(function (r, idx) {
+          var de = wps[idx] && wps[idx].results && wps[idx].results[C.region];
+          if (!de) return;
+          var provs = [];
+          ['flatrate', 'free', 'ads'].forEach(function (kind) {
+            (de[kind] || []).forEach(function (p) {
+              var mine = own[p.provider_id];
+              if (mine && provs.indexOf(mine) === -1) provs.push(mine);
+            });
+          });
+          if (!provs.length) return;
+          var it = normalize(r, type);
+          it.providers = provs.sort(function (a, b) { return provIndex(a) - provIndex(b); });
+          it.trend = true;
+          out.push(it);
+        });
+        return out;
+      });
+    });
+  }
+  // passt ein Titel zum Genre-Filter einer Kategorie? "80|53" = eins davon, "10402,99" = alle
+  function genreMatch(spec, genres) {
+    if (!spec) return false;
+    if (String(spec).indexOf(',') !== -1) {
+      return String(spec).split(',').every(function (g) { return genres.indexOf(parseInt(g, 10)) !== -1; });
+    }
+    return String(spec).split('|').some(function (g) { return genres.indexOf(parseInt(g, 10)) !== -1; });
+  }
+
   // ------------------------------------------------------------ TMDB-Kategorien
-  function buildTmdb(onProgress) {
+  function buildTmdb(onProgress, trends) {
     var reqs = [];
     C.categories.forEach(function (cat) {
       if (cat.kind && cat.kind !== 'tmdb') return;
@@ -147,16 +197,40 @@ window.HubData = (function () {
             if (have.providers.indexOf(r.pid) === -1) have.providers.push(r.pid);
           });
         });
-        Object.keys(cats).forEach(function (id) {
-          var cat = C.categories.filter(function (c) { return c.id === id; })[0];
+        C.categories.forEach(function (cat) {
+          var kind = cat.kind || 'tmdb';
+          var types = cat.type === 'mixed' ? ['movie', 'tv'] : [cat.type];
+          var provFilter = cat.providers || null;
+          var okProv = function (it) {
+            return !provFilter || it.providers.some(function (p) { return provFilter.indexOf(p) !== -1; });
+          };
+          if (kind === 'trending') {
+            var tl = [];
+            types.forEach(function (t) { tl = tl.concat((trends[t] || []).filter(okProv)); });
+            cats[cat.id] = tl.slice(0, C.perRow);
+            return;
+          }
+          if (kind !== 'tmdb' || !cats[cat.id]) return;
           var byRating = (cat.sort || '').indexOf('vote_average') === 0;
-          var list = Object.keys(cats[id]).map(function (k) { return cats[id][k]; });
+          var list = Object.keys(cats[cat.id]).map(function (k) { return cats[cat.id][k]; });
           list.sort(function (a, b) { return byRating ? b.rating - a.rating : b.popularity - a.popularity; });
-          // Anbieter in fester Reihenfolge
           list.forEach(function (it) {
             it.providers.sort(function (a, b) { return provIndex(a) - provIndex(b); });
           });
-          cats[id] = list.slice(0, C.perRow);
+          // Genre-Reihen: was diese Woche im Trend ist, kommt nach vorne
+          if (!byRating && !cat.queries && cat.boostTrends !== false) {
+            var front = [], seen = {};
+            types.forEach(function (t) {
+              var spec = (t === 'tv' && cat.tvParams && cat.tvParams.with_genres) || (cat.params && cat.params.with_genres);
+              if (!spec) return;
+              (trends[t] || []).forEach(function (it) {
+                if (genreMatch(spec, it.genres) && okProv(it) && !seen[it.key]) { seen[it.key] = 1; front.push(it); }
+              });
+            });
+            front.sort(function (a, b) { return b.popularity - a.popularity; });
+            list = front.concat(list.filter(function (it) { return !seen[it.key]; }));
+          }
+          cats[cat.id] = list.slice(0, C.perRow);
         });
         return cats;
       });
@@ -262,7 +336,13 @@ window.HubData = (function () {
     if (!KEY) return Promise.reject(new Error('no_key'));
     var old = lsGet(CACHE_KEY);
     var oldYt = old && old.yt && !Array.isArray(old.yt) ? old.yt : null;
-    return Promise.all([buildTmdb(onProgress), buildYouTube(oldYt)]).then(function (r) {
+    var trendsP = Promise.all([buildTrending('movie'), buildTrending('tv')])
+      .then(function (r) { return { movie: r[0], tv: r[1] }; })
+      .catch(function () { return { movie: [], tv: [] }; });
+    return Promise.all([
+      trendsP.then(function (tr) { return buildTmdb(onProgress, tr); }),
+      buildYouTube(oldYt)
+    ]).then(function (r) {
       var data = { stamp: configStamp(), generated: Date.now(), cats: r[0], yt: r[1] };
       lsSet(CACHE_KEY, data);
       return data;

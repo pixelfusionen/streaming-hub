@@ -89,7 +89,7 @@
     C.categories.forEach(function (cat) {
       var kind = cat.kind || 'tmdb';
       var items;
-      if (kind === 'tmdb') {
+      if (kind === 'tmdb' || kind === 'trending') {
         items = filterItems((state.data.cats || {})[cat.id] || []);
         if (!items.length) return;
         addRow('cat', cat.title, items.length + ' Titel', items);
@@ -185,6 +185,7 @@
     var c = el('div', 'card');
     if (it.poster) c.appendChild(img(it.poster, it.title)); else c.appendChild(ph(it.title));
     if (it.type === 'tv') c.appendChild(el('span', 'type', 'SERIE'));
+    if (it.trend) c.appendChild(el('span', 'trend', 'TREND'));
     var badges = el('div', 'badges');
     (it.providers || []).forEach(function (pid) {
       var p = D.providerById(pid);
@@ -339,6 +340,7 @@
 
   function metaHtml(it) {
     var p = [];
+    if (it.trend) p.push('<span class="hot">Trend der Woche</span>');
     if (it.year) p.push('<span>' + it.year + '</span>');
     p.push('<span>' + (it.type === 'tv' ? 'Serie' : 'Film') + '</span>');
     if (it.rating) p.push('<span><span class="star">★</span> ' + it.rating.toFixed(1).replace('.', ',') + '</span>');

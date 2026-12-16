@@ -70,13 +70,15 @@ window.HUB_CONFIG = {
 
   /*
    * Kategorien in dieser Reihenfolge.
-   * kind: tmdb (Standard), watchlist (Meine Liste), youtube, apps (Kacheln)
+   * kind: tmdb (Standard), trending (Trends der Woche), watchlist (Meine Liste), youtube, apps (Kacheln)
+   * Genre-Reihen zeigen zuerst, was in diesem Genre gerade im Trend ist (abschalten: boostTrends: false)
    * type: movie | tv | mixed     sort: popularity.desc | vote_average.desc
    * params: TMDB-Filter; tvParams: abweichend für Serien; queries: mehrere Abfragen zusammenführen
    */
   categories: [
-    { id: 'pop-m',    title: 'Gerade beliebt – Filme',      type: 'movie' },
-    { id: 'pop-s',    title: 'Gerade beliebt – Serien',     type: 'tv' },
+    // Trends: was diese Woche weltweit am meisten geschaut/gesucht wird – nur, was bei deinen Diensten läuft
+    { id: 'trend-m',  title: 'Gerade beliebt – Filme',      kind: 'trending', type: 'movie' },
+    { id: 'trend-s',  title: 'Gerade beliebt – Serien',     kind: 'trending', type: 'tv' },
     { id: 'krimi-m',  title: 'Krimis & Thriller – Filme',   type: 'movie', params: { with_genres: '80|53' } },
     { id: 'krimi-s',  title: 'Krimis & Thriller – Serien',  type: 'tv',    params: { with_genres: '80|9648' } },
     { id: 'kids-m',   title: 'Kinder & Familie – Filme',    type: 'movie', params: { with_genres: '10751', certification_country: 'DE', 'certification.lte': '12' } },
@@ -120,6 +122,9 @@ window.HUB_CONFIG = {
     { id: 'konzerte', title: 'Konzerte',                    type: 'movie',
       queries: [ { with_keywords: '156205|318730|304615' }, { with_genres: '10402,99' } ] },
     { id: 'liste',    title: 'Meine Liste',                 kind: 'watchlist' },
+    // Dauerbrenner: hohe Beliebtheit über lange Zeit (Klassiker, Langläufer-Serien)
+    { id: 'pop-m',    title: 'Dauerbrenner – Filme',        type: 'movie' },
+    { id: 'pop-s',    title: 'Dauerbrenner – Serien',       type: 'tv' },
     { id: 'best-m',   title: 'Beste Filme aller Zeiten',    type: 'movie', sort: 'vote_average.desc', params: { 'vote_count.gte': '3000' } },
     { id: 'best-s',   title: 'Beste Serien aller Zeiten',   type: 'tv',    sort: 'vote_average.desc', params: { 'vote_count.gte': '1500' } }
   ]
