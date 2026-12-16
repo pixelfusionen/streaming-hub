@@ -176,16 +176,35 @@ window.HubData = (function () {
     var url = 'https://www.netflix.com/tudum/top10/' + (C.netflixTop10Country || 'germany') + (type === 'tv' ? '/tv' : '');
     return http(url, { 'Accept-Language': 'de-DE,de;q=0.9' }).then(function (html) {
       var list = parseNetflixTop10(html, type);
+      var nfIds = (providerById('netflix') || {}).tmdb || [8];
+      var norm = function (x) { return String(x || '').toLowerCase().replace(/[^a-z0-9äöüß]+/g, ''); };
       return Promise.all(list.map(function (e) {
-        return tmdb('/search/' + type, { query: e.title }).then(function (r) {
-          var hit = (r.results || []).filter(function (x) { return x.poster_path; })[0];
-          if (!hit) return null;
-          var it = normalize(hit, type);
-          it.providers = ['netflix'];
-          it.rank = e.rank;
-          it.nfId = e.nfId;
-          it.chart = 'Netflix Top 10 Deutschland';
-          return it;
+        // Kandidaten suchen, dann den nehmen, der wirklich bei Netflix in Deutschland läuft
+        return tmdb('/search/' + type, { query: e.title, language: 'en-US' }).then(function (r) {
+          var cands = (r.results || []).filter(function (x) { return x.poster_path; }).slice(0, 6);
+          return Promise.all(cands.map(function (c) {
+            return tmdb('/' + type + '/' + c.id + '/watch/providers', {}).then(function (w) {
+              var de = (w.results || {})[C.region] || {};
+              var list2 = [].concat(de.flatrate || [], de.free || [], de.ads || []);
+              return list2.some(function (p) { return nfIds.indexOf(p.provider_id) !== -1; });
+            }).catch(function () { return false; });
+          })).then(function (onNetflix) {
+            var scored = cands.map(function (c, i) {
+              var date = c.release_date || c.first_air_date || '0000';
+              var exact = [c.title, c.original_title, c.name, c.original_name].some(function (t) { return norm(t) === norm(e.title); });
+              return { c: c, score: (onNetflix[i] ? 1000 : 0) + (exact ? 100 : 0) + parseInt(date.slice(0, 4), 10) / 100 - i };
+            }).sort(function (a, b) { return b.score - a.score; });
+            if (!scored.length || scored[0].score < 1000) return null;   // nicht sicher zugeordnet: weglassen
+            return tmdb('/' + type + '/' + scored[0].c.id, {}).then(function (det) {
+              det.genre_ids = (det.genres || []).map(function (g) { return g.id; });
+              var it = normalize(det, type);
+              it.providers = ['netflix'];
+              it.rank = e.rank;
+              it.nfId = e.nfId;
+              it.chart = 'Netflix Top 10 Deutschland';
+              return it;
+            });
+          });
         }).catch(function () { return null; });
       }));
     }).then(function (items) { return items.filter(Boolean); })
