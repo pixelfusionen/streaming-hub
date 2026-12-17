@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId 'de.kurth.streaminghub'
-        minSdk 22
+        minSdk 26
         targetSdk 34
         versionCode buildNumber
         versionName "1.0.${buildNumber}"
@@ -36,8 +36,21 @@ android {
         }
     }
 
+    packaging {
+        resources {
+            excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/*.SF',
+                         'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/versions/**', 'META-INF/INDEX.LIST',
+                         'META-INF/*.kotlin_module', 'META-INF/BCKEY.*']
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    // SMB-Zugriff auf die FRITZ!Box (Eigene Videos)
+    implementation 'com.hierynomus:smbj:0.13.0'
 }

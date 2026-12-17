@@ -140,3 +140,15 @@ body { font-family: "Roboto", "Segoe UI", system-ui, -apple-system, sans-serif; 
 
 .card .rank { position: absolute; left: .3rem; top: .1rem; font-size: 2.6rem; font-weight: 900; line-height: 1;
   color: #fff; -webkit-text-stroke: .12rem #111; text-shadow: 0 .2rem .8rem rgba(0,0,0,.7); }
+
+/* Eigene Videos */
+.card.video { display: flex; align-items: center; justify-content: center; }
+.card.video .play-ico { font-size: 2.4rem; color: rgba(255,255,255,.85); margin-bottom: 2rem; }
+.card.action { border-style: solid; border-color: rgba(255,211,77,.5); }
+.card.action b { color: var(--accent); }
+.login .detail-body { padding-top: 5rem; width: 50%; }
+.l-label { display: block; margin-top: 1.2rem; font-size: .8rem; color: var(--muted); font-weight: 700; }
+.l-input { display: block; width: 100%; margin-top: .4rem; font-size: 1.1rem; padding: .7rem 1rem; border-radius: .5rem;
+  border: .15rem solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: var(--text); outline: none; }
+.l-input.focus { border-color: var(--focus); background: rgba(255,255,255,.14); }
+.l-msg { min-height: 1.2rem; margin-top: .8rem; font-size: .8rem; color: #ff8a8a; }

@@ -13,12 +13,15 @@
     heroLayer: 0,
     heroTimer: null,
     loading: false,
-    pkgCache: {}
+    pkgCache: {},
+    local: { status: 'idle', data: null, msg: '' },
+    login: null
   };
   var FIRST_CONTENT = 2; // 0 = Filter, 1 = Apps
 
   // ================================================================== Daten
   function start() {
+    loadLocal();
     var c = D.cached();
     if (c) {
       state.data = c;
@@ -28,6 +31,73 @@
       showLoader('Lade Inhalte …');
       refresh(true);
     }
+  }
+
+  function loadLocal() {
+    if (!D.local.available()) { state.local = { status: 'unavailable' }; return; }
+    var cached = D.local.cached();
+    if (!D.local.hasLogin()) { state.local = { status: 'login', data: null }; if (state.data) render(true); return; }
+    state.local = { status: cached ? 'ok' : 'loading', data: cached, msg: '' };
+    D.local.load().then(function (res) {
+      state.local = { status: 'ok', data: res };
+    }, function (err) {
+      if (err.status === 401) state.local = { status: 'login', data: null, msg: 'Anmeldung fehlgeschlagen – bitte Benutzer und Kennwort prüfen.' };
+      else if (cached) state.local = { status: 'ok', data: cached, msg: 'FRITZ!Box gerade nicht erreichbar – zeige letzten Stand.' };
+      else state.local = { status: 'error', data: null, msg: err.status === 404
+        ? 'Ordner „Extreme_SSD/Videos“ auf der FRITZ!Box nicht gefunden.'
+        : 'FRITZ!Box nicht erreichbar.' };
+    }).then(function () { if (state.data && !state.detail && !state.login) render(true); });
+  }
+
+  function localRows(cat) {
+    var L = state.local, rows = [];
+    if (L.status === 'unavailable') {
+      rows.push({ title: cat.title, items: [{ kind: 'hint', title: 'Nur auf dem Fire TV', text: 'Deine Videos von der FRITZ!Box erscheinen hier in der App auf dem Fernseher.' }] });
+      return rows;
+    }
+    if (L.status === 'login') {
+      rows.push({ title: cat.title, items: [{ kind: 'action', action: 'login', title: 'Mit FRITZ!Box anmelden',
+        text: L.msg || 'Einmal Benutzer und Kennwort der FRITZ!Box eingeben, dann erscheinen hier deine Videos.' }] });
+      return rows;
+    }
+    if (L.status === 'loading') {
+      rows.push({ title: cat.title, items: [{ kind: 'hint', title: 'Lade Videos …', text: 'Die App liest gerade den Ordner auf der FRITZ!Box.' }] });
+      return rows;
+    }
+    if (L.status === 'error') {
+      rows.push({ title: cat.title, items: [
+        { kind: 'hint', title: 'Keine Videos', text: L.msg },
+        { kind: 'action', action: 'login', title: 'Anmeldung ändern', text: 'Andere Zugangsdaten eingeben.' }] });
+      return rows;
+    }
+    var res = L.data || { items: [] };
+    var groups = {}, order = [];
+    (res.items || []).forEach(function (f) {
+      var parts = f.rel.split('/');
+      var g = parts.length > 1 ? parts[0] : '';
+      if (!groups[g]) { groups[g] = []; order.push(g); }
+      groups[g].push({ kind: 'video', key: 'local:' + f.rel, rel: f.rel, mtime: f.mtime, size: f.size,
+        title: prettyName(parts[parts.length - 1]), folder: parts.slice(0, -1).join(' / '), res: res });
+    });
+    order.forEach(function (g) {
+      groups[g].sort(function (a, b) { return b.mtime - a.mtime; });
+      groups[g].newest = groups[g][0].mtime;
+    });
+    order.sort(function (a, b) { return a === '' ? -1 : b === '' ? 1 : groups[b].newest - groups[a].newest; });
+    if (!order.length) {
+      rows.push({ title: cat.title, items: [{ kind: 'hint', title: 'Ordner ist leer', text: 'Im Ordner auf der FRITZ!Box liegen noch keine Videos.' }] });
+      return rows;
+    }
+    order.slice(0, 10).forEach(function (g, n) {
+      var items = groups[g].slice(0, 40);
+      if (n === 0) items = items.concat([{ kind: 'action', action: 'login', title: 'Anmeldung ändern', text: 'FRITZ!Box-Zugang bearbeiten.' }]);
+      rows.push({ title: g ? cat.title + ' – ' + g : cat.title, items: items, sub: groups[g].length + (groups[g].length === 1 ? ' Video' : ' Videos') + (L.msg ? ' · offline' : '') });
+    });
+    return rows;
+  }
+
+  function prettyName(file) {
+    return file.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
   function refresh(blocking) {
@@ -110,6 +180,9 @@
             : 'Trag in config.js unter youtubeChannels deine Lieblingskanäle ein (z. B. @kanalname).' }];
         }
         addRow('cat', cat.title, items[0].kind === 'hint' ? '' : 'neueste Videos', items);
+      } else if (kind === 'local') {
+        if (state.filter !== 'all') return;
+        localRows(cat).forEach(function (r) { addRow('cat', r.title, r.sub || '', r.items); });
       } else if (kind === 'apps') {
         if (state.filter !== 'all') return;
         items = cat.apps.map(function (a) {
@@ -166,6 +239,22 @@
       if (it.sub) a.appendChild(el('span', null, it.sub));
       if (D.hasNative() && !pkgFor(it.ref)) a.classList.add('missing');
       return a;
+    }
+    if (it.kind === 'video') {
+      var v = el('div', 'card wide video');
+      v.style.background = placeholder(it.folder + it.title, true);
+      v.appendChild(el('span', 'play-ico', '▶'));
+      var vc = el('div', 'cap');
+      vc.appendChild(el('b', null, it.title));
+      vc.appendChild(el('span', null, dateDE(it.mtime) + (it.folder ? ' · ' + it.folder : '')));
+      v.appendChild(vc);
+      return v;
+    }
+    if (it.kind === 'action') {
+      var ac = el('div', 'card hint action');
+      ac.appendChild(el('b', null, it.title));
+      ac.appendChild(el('span', null, it.text));
+      return ac;
     }
     if (it.kind === 'hint') {
       var h = el('div', 'card hint');
@@ -266,6 +355,8 @@
     if (row.kind === 'chips') return setFilter(it.id);
     if (it.kind === 'app') return launchRef(it.ref, it.label);
     if (it.kind === 'hint') return;
+    if (it.kind === 'action') return openLogin();
+    if (it.kind === 'video') return playLocal(it);
     if (it.type === 'yt') return playYouTube(it);
     openDetail(it, row.title);
   }
@@ -297,7 +388,14 @@
       state.heroTimer = setTimeout(function () { backdrop(null, it.label, it.color); }, 200);
       return;
     }
-    if (it.kind === 'hint') {
+    if (it.kind === 'video') {
+      $('hero-title').textContent = it.title;
+      $('hero-meta').innerHTML = '<span>' + esc(dateDE(it.mtime)) + '</span><span>' + esc(sizeDE(it.size)) + '</span><span>Eigenes Video</span>';
+      $('hero-overview').textContent = (it.folder ? 'Ordner: ' + it.folder + '. ' : '') + 'OK drücken, um das Video in VLC abzuspielen.';
+      state.heroTimer = setTimeout(function () { backdrop(null, it.folder + it.title); }, 200);
+      return;
+    }
+    if (it.kind === 'hint' || it.kind === 'action') {
       $('hero-title').textContent = it.title;
       $('hero-meta').textContent = '';
       $('hero-overview').textContent = it.text;
@@ -429,6 +527,71 @@
     if (!HubNative.openUrl(pkg, 'https://www.youtube.com/watch?v=' + it.vid)) HubNative.launch(pkg);
   }
 
+  // ================================================================== Eigene Videos abspielen
+  function playLocal(it) {
+    var url = D.local.streamUrl(it.res, it);
+    if (!url) { toast('Video konnte nicht vorbereitet werden.'); return; }
+    var vlc = (C.localVideos || {}).player || 'org.videolan.vlc';
+    if (HubNative.openVideo(vlc, url, it.title)) return;
+    toast('VLC ist nicht installiert – bitte „VLC for Fire“ aus dem Appstore laden. Ich versuche einen anderen Player.');
+    if (!HubNative.openVideo('', url, it.title)) toast('Kein Player gefunden. Bitte VLC aus dem Appstore installieren.');
+  }
+
+  // ================================================================== FRITZ!Box-Anmeldung
+  function openLogin() {
+    var box = $('login');
+    $('l-user').value = D.local.user() || '';
+    $('l-pass').value = '';
+    $('l-msg').textContent = state.local.msg || '';
+    var nodes = [$('l-user'), $('l-pass'), $('l-save'), $('l-cancel')];
+    nodes.forEach(function (n) { n.classList.remove('focus'); });
+    state.login = { nodes: nodes, idx: 0 };
+    nodes[0].classList.add('focus');
+    box.hidden = false;
+  }
+  function closeLogin() {
+    if (!state.login) return false;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    state.login = null;
+    $('login').hidden = true;
+    return true;
+  }
+  function loginMove(d) {
+    var L = state.login;
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
+    L.nodes[L.idx].classList.remove('focus');
+    L.idx = Math.max(0, Math.min(L.nodes.length - 1, L.idx + d));
+    L.nodes[L.idx].classList.add('focus');
+  }
+  function loginEnter() {
+    var n = state.login.nodes[state.login.idx];
+    if (n.tagName === 'INPUT') {
+      if (document.activeElement === n) { loginMove(1); return; }
+      n.focus();               // öffnet die Bildschirmtastatur
+      return;
+    }
+    n.click();
+  }
+  function saveLogin() {
+    var u = $('l-user').value.trim(), pw = $('l-pass').value;
+    if (!u) { $('l-msg').textContent = 'Bitte einen Benutzernamen eingeben.'; return; }
+    D.local.setLogin(u, pw);
+    closeLogin();
+    state.local = { status: 'loading', data: null };
+    render(true);
+    loadLocal();
+  }
+  function loginKey(e) {
+    var k = e.key, c = e.keyCode;
+    var inInput = document.activeElement && document.activeElement.tagName === 'INPUT';
+    if (k === 'ArrowUp' || c === 38) { loginMove(-1); e.preventDefault(); }
+    else if (k === 'ArrowDown' || c === 40) { loginMove(1); e.preventDefault(); }
+    else if (!inInput && (k === 'ArrowLeft' || c === 37)) { loginMove(-1); e.preventDefault(); }
+    else if (!inInput && (k === 'ArrowRight' || c === 39)) { loginMove(1); e.preventDefault(); }
+    else if (k === 'Enter' || c === 13 || c === 23) { loginEnter(); e.preventDefault(); }
+    else if (!inInput && (k === 'Escape' || k === 'Backspace' || c === 27 || c === 8)) { closeLogin(); e.preventDefault(); }
+  }
+
   var toastTimer;
   function toast(msg) {
     var t = $('toast'); t.textContent = msg; t.hidden = false;
@@ -438,16 +601,19 @@
   // ================================================================== Eingabe
   // Zurück-Taste (aus der App aufgerufen): true = erledigt, false = App verlassen
   window.hubBack = function () {
+    if (closeLogin()) return true;
     if (closeDetail()) return true;
     if (state.r !== FIRST_CONTENT && state.rows.length > FIRST_CONTENT) { setFocus(FIRST_CONTENT, 0); return true; }
     return false;
   };
   // App kommt wieder in den Vordergrund
   window.hubResume = function () {
+    if (state.local.status === 'ok' || state.local.status === 'error') loadLocal();
     if (state.data && state.data.generated && !D.isFresh(state.data)) refresh(false);
   };
 
   document.addEventListener('keydown', function (e) {
+    if (state.login) return loginKey(e);
     var k = e.key, c = e.keyCode, handled = true;
     if (k === 'ArrowUp' || c === 38) move(-1, 0);
     else if (k === 'ArrowDown' || c === 40) move(1, 0);
@@ -485,6 +651,15 @@
     return 'rgb(' + Math.round(((n >> 16) & 255) * .55) + ',' + Math.round(((n >> 8) & 255) * .55) + ',' + Math.round((n & 255) * .55) + ')';
   }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]; }); }
+  function dateDE(ms) {
+    if (!ms) return '';
+    var d = new Date(ms);
+    return ('0' + d.getDate()).slice(-2) + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + d.getFullYear();
+  }
+  function sizeDE(b) {
+    if (!b) return '';
+    return b > 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' GB' : Math.round(b / 1e6) + ' MB';
+  }
   function hhmm(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function ago(iso) {
     var t = Date.parse(iso); if (!t) return '';
@@ -494,6 +669,9 @@
     var d = Math.round(h / 24);
     return d === 1 ? 'gestern' : 'vor ' + d + ' Tagen';
   }
+
+  $('l-save').addEventListener('click', saveLogin);
+  $('l-cancel').addEventListener('click', closeLogin);
 
   function tick() { $('clock').textContent = hhmm(new Date()); }
   tick(); setInterval(tick, 15000);

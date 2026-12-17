@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private final ExecutorService pool = Executors.newFixedThreadPool(8);
+    private final LocalVideos local = new LocalVideos();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -217,6 +218,67 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 return false;
             }
+        }
+
+        // ---------------------------------------------------------------- Eigene Videos (SMB)
+
+        /** Listet Videos auf einer Freigabe. Antwort über window.__hubResp(id, status, json). */
+        @JavascriptInterface
+        public void smbList(final String id, final String host, final String user, final String pass,
+                            final String share, final String base, final int depth) {
+            pool.submit(() -> {
+                int status;
+                String body;
+                try {
+                    local.configure(host, user, pass);
+                    body = local.list(share, base, depth).toString();
+                    status = 200;
+                } catch (Exception e) {
+                    String msg = String.valueOf(e.getMessage()) + " " + String.valueOf(e.getCause());
+                    if (msg.contains("LOGON_FAILURE") || msg.contains("ACCESS_DENIED")) status = 401;
+                    else if (msg.contains("BAD_NETWORK_NAME") || msg.contains("NOT_FOUND")) status = 404;
+                    else status = 0;
+                    body = msg;
+                }
+                final String js = "window.__hubResp(" + jsString(id) + "," + status + "," + jsString(body) + ")";
+                runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+            });
+        }
+
+        /** Lokale Abspiel-Adresse für ein Video (für VLC). */
+        @JavascriptInterface
+        public String smbStream(String share, String fullPath) {
+            try {
+                return local.streamUrl(share, fullPath);
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        /** Öffnet ein Video in einem Player (pkg leer = Auswahl durch das System). */
+        @JavascriptInterface
+        public boolean openVideo(String pkg, String url, String title) {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW);
+                i.setDataAndType(Uri.parse(url), "video/*");
+                if (pkg != null && !pkg.isEmpty()) i.setPackage(pkg);
+                if (title != null) i.putExtra("title", title);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public String prefGet(String key) {
+            return getSharedPreferences("hub", MODE_PRIVATE).getString(key, "");
+        }
+
+        @JavascriptInterface
+        public void prefSet(String key, String value) {
+            getSharedPreferences("hub", MODE_PRIVATE).edit().putString(key, value).apply();
         }
 
         @JavascriptInterface

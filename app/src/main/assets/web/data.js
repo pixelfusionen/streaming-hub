@@ -389,6 +389,60 @@ window.HubData = (function () {
     });
   }
 
+  // ------------------------------------------------------------ Eigene Videos (FRITZ!Box)
+  var LOCAL_KEY = 'hub-local-v1';
+  function prefGet(k) {
+    if (window.HubNative && HubNative.prefGet) return HubNative.prefGet(k) || '';
+    try { return localStorage.getItem('pref-' + k) || ''; } catch (e) { return ''; }
+  }
+  function prefSet(k, v) {
+    if (window.HubNative && HubNative.prefSet) return HubNative.prefSet(k, v);
+    try { localStorage.setItem('pref-' + k, v); } catch (e) {}
+  }
+  function smbList(host, user, pass, share, base, depth) {
+    return new Promise(function (resolve, reject) {
+      var id = 's' + (++seq);
+      pending[id] = function (status, body) {
+        if (status === 200) { try { resolve(JSON.parse(body)); } catch (e) { reject(e); } }
+        else { var err = new Error(body); err.status = status; reject(err); }
+      };
+      HubNative.smbList(id, host, user, pass, share, base, depth);
+    });
+  }
+  var local = {
+    available: function () { return !!(window.HubNative && HubNative.smbList); },
+    hasLogin: function () { return !!prefGet('smb-user'); },
+    user: function () { return prefGet('smb-user'); },
+    setLogin: function (user, pass) { prefSet('smb-user', user); prefSet('smb-pass', pass); prefSet('smb-loc', ''); },
+    cached: function () { return lsGet(LOCAL_KEY); },
+    // {share, base, items:[{rel,name,size,mtime}]} ; Fehler: status 401 (Anmeldung), 404 (Ordner nicht gefunden), 0 (nicht erreichbar)
+    load: function () {
+      var cfg = C.localVideos || {};
+      var user = prefGet('smb-user'), pass = prefGet('smb-pass');
+      var locs = (cfg.locations || []).slice();
+      var remembered = prefGet('smb-loc');
+      if (remembered) { try { locs.unshift(JSON.parse(remembered)); } catch (e) {} }
+      var i = 0, lastErr = null;
+      function next() {
+        if (i >= locs.length) return Promise.reject(lastErr || new Error('Kein Ordner gefunden'));
+        var l = locs[i++];
+        return smbList(cfg.host, user, pass, l.share, l.path, cfg.depth || 3).then(function (res) {
+          prefSet('smb-loc', JSON.stringify(l));
+          lsSet(LOCAL_KEY, res);
+          return res;
+        }, function (err) {
+          lastErr = err;
+          if (err.status === 401) throw err;   // falsche Anmeldung: nicht weiter probieren
+          return next();
+        });
+      }
+      return next();
+    },
+    streamUrl: function (res, item) {
+      return HubNative.smbStream(res.share, res.base.replace(/\/$/, '') + '/' + item.rel);
+    }
+  };
+
   // ------------------------------------------------------------ Laden mit Cache
   function configStamp() {
     var s = JSON.stringify({ c: C.categories, p: C.providers.map(function (p) { return p.tmdb; }), y: C.youtubeChannels, r: C.region, l: C.language, n: C.perRow });
@@ -471,6 +525,7 @@ window.HubData = (function () {
     cached: cached,
     isFresh: isFresh,
     watchlist: watchlist,
+    local: local,
     appDef: appDef,
     resolvePackage: resolvePackage,
     providerById: providerById,

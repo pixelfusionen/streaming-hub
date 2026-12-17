@@ -9,6 +9,19 @@ window.HUB_CONFIG = {
   perRow: 30,         // Titel pro Reihe
   netflixTop10Country: 'germany',
 
+  // Eigene Videos auf der FRITZ!Box (Wiedergabe mit VLC).
+  // Die App probiert die Orte der Reihe nach und merkt sich den, der funktioniert.
+  localVideos: {
+    host: 'fritz.box',
+    locations: [
+      { share: 'FRITZ.NAS',   path: 'Extreme_SSD/Videos' },
+      { share: 'Extreme_SSD', path: 'Videos' },
+      { share: 'FRITZ.NAS',   path: 'Videos' }
+    ],
+    depth: 3,                    // so tief werden Unterordner durchsucht
+    player: 'org.videolan.vlc'   // VLC für Fire TV
+  },
+
   /*
    * Deine Dienste. tmdb = Anbieter-IDs bei TMDB (nur Abo-/Gratis-Inhalte, keine Amazon Channels,
    * kein ARD Plus, kein Joyn Plus, kein Magenta TV+).
@@ -71,7 +84,7 @@ window.HUB_CONFIG = {
 
   /*
    * Kategorien in dieser Reihenfolge.
-   * kind: tmdb (Standard), trending (Trends der Woche), watchlist (Meine Liste), youtube, apps (Kacheln)
+   * kind: tmdb (Standard), trending (Trends der Woche), watchlist (Meine Liste), youtube, apps (Kacheln), local (Eigene Videos)
    * Genre-Reihen zeigen zuerst, was in diesem Genre gerade im Trend ist (abschalten: boostTrends: false)
    * type: movie | tv | mixed     sort: popularity.desc | vote_average.desc
    * params: TMDB-Filter; tvParams: abweichend für Serien; queries: mehrere Abfragen zusammenführen
@@ -120,6 +133,8 @@ window.HUB_CONFIG = {
         'UCuTaETsuCOkJ0H_GAztWt0Q', // Global Cycling Network
         'UC6Nh0xrtXJfNGucGtVrqjHw'  // Das schaffst du nie!
       ] },
+    // Eigene Videos von der FRITZ!Box: eine Reihe pro Unterordner, neueste zuerst
+    { id: 'local',    title: 'Eigene Videos',               kind: 'local' },
     { id: 'reality',  title: 'Reality-Formate',             type: 'tv',    params: { with_genres: '10764' } },
     { id: 'action',   title: 'Action – Filme',              type: 'movie', params: { with_genres: '28' } },
     { id: 'comedy-m', title: 'Comedy – Filme',              type: 'movie', params: { with_genres: '35' } },
